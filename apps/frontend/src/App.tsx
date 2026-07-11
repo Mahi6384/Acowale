@@ -1,5 +1,7 @@
+import FeedbackForm from "./FeedbackForm";
+
 function App() {
-    return <h1 className="text-3xl font-bold text-purple-600">Hellooooo</h1>;
+    return <FeedbackForm />;
 }
 
 export default App;
