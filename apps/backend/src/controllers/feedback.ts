@@ -5,7 +5,6 @@ import { feedbackQuerySchema } from "../schemas/feedback";
 import { Prisma } from "@prisma/client";
 
 export async function createFeedback(req: Request, res: Response) {
-    // 1. VALIDATE the incoming body at the boundary
     const parsed = feedbackSchema.safeParse(req.body);
 
     if (!parsed.success) {
@@ -15,18 +14,17 @@ export async function createFeedback(req: Request, res: Response) {
         });
     }
 
-    //INSERT the clean data — Prisma sets id, status(NEW), createdAt
     const feedback = await prisma.feedback.create({
         data: parsed.data,
     });
 
-    //RESPOND 201 Created with the new record
     return res.status(201).json(feedback);
 }
 
 export async function getFeedback(req: Request, res: Response) {
     const parsedQuery = feedbackQuerySchema.safeParse(req.query);
-    console.log({ parsedQuery: parsedQuery.data });
+    // throw new Error("fkdjsnfdksjbked");
+    // console.log({ parsedQuery: parsedQuery.data });
     if (!parsedQuery.success) {
         return res.status(400).json({
             error: "Validation failed",
@@ -35,12 +33,10 @@ export async function getFeedback(req: Request, res: Response) {
     }
     const { category, q, page, limit } = parsedQuery.data;
 
-    //BUILD the filter — only add keys that were actually provided
     const where: Prisma.FeedbackWhereInput = {};
     if (category) where.category = category;
     if (q) where.comment = { contains: q, mode: "insensitive" };
 
-    // FETCH the page and the total count — at the same time
     const [data, total] = await Promise.all([
         prisma.feedback.findMany({
             where,
