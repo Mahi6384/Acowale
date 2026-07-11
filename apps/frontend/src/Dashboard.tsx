@@ -29,7 +29,7 @@ export default function Dashboard() {
         "rounded-lg border border-line bg-surface px-3 py-2 text-sm";
 
     const header = (
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-6 flex flex-col items-start gap-4 md:flex-row md:items-end md:justify-between">
             <div>
                 <p className="mb-2 text-[11px] uppercase tracking-widest text-muted">
                     Admin Dashboard · Analytics
@@ -41,19 +41,19 @@ export default function Dashboard() {
                     Real-time summary of customer feedback
                 </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                 <input
                     type="text"
                     placeholder="Search feedback…"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    className={`${control} w-52`}
+                    className={`${control} w-full sm:w-52`}
                 />
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                     <select
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
-                        className={`${control} appearance-none pr-9`}
+                        className={`${control} w-full appearance-none pr-9 sm:w-auto`}
                     >
                         <option value="">All categories</option>
                         {CATEGORIES.map((c) => (
@@ -153,9 +153,9 @@ export default function Dashboard() {
 
 function Shell({ children }: { children: ReactNode }) {
     return (
-        <div className="flex min-h-screen bg-canvas text-ink">
+        <div className="flex min-h-screen flex-col bg-canvas text-ink md:flex-row">
             <Sidebar />
-            <main className="max-w-6xl flex-1 p-8">{children}</main>
+            <main className="w-full max-w-6xl flex-1 p-4 md:p-8">{children}</main>
         </div>
     );
 }
