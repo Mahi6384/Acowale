@@ -1,117 +1,161 @@
 import { useEffect, useState } from "react";
-
-type Distribution = { category: string; count: number };
-type Feedback = {
-    id: string;
-    category: string;
-    comment: string;
-    email: string | null;
-    rating: number | null;
-    createdAt: string;
-};
-type Summary = {
-    totalFeedbacks: number;
-    distribution: Distribution[];
-    recentFeedback: Feedback[];
-};
+import type { ReactNode } from "react";
+import { apiGet } from "./lib/api";
+import type { Summary } from "./lib/types";
+import { CATEGORIES, CATEGORY_LABELS } from "./lib/types";
+import { FiChevronDown } from "react-icons/fi";
+import Card from "./components/Card";
+import Sidebar from "./components/Sidebar";
+import FeedbackPanel from "./components/FeedbackPanel";
 
 export default function Dashboard() {
     const [summary, setSummary] = useState<Summary | null>(null);
     const [status, setStatus] = useState<"loading" | "error" | "success">(
         "loading",
     );
+    const [category, setCategory] = useState("");
+    const [q, setQ] = useState("");
 
     useEffect(() => {
-        async function load() {
-            try {
-                const res = await fetch(
-                    `${import.meta.env.VITE_API_URL}/api/analytics/summary`,
-                );
-                if (!res.ok) throw new Error("Request failed");
-                const data = await res.json();
+        apiGet<Summary>("/api/analytics/summary")
+            .then((data) => {
                 setSummary(data);
                 setStatus("success");
-            } catch {
-                setStatus("error");
-            }
-        }
-        load();
+            })
+            .catch(() => setStatus("error"));
     }, []);
 
-    if (status === "loading") return <div className="p-8">Loading…</div>;
-    if (status === "error" || !summary)
-        return (
-            <div className="p-8 text-red-600">Failed to load dashboard.</div>
-        );
+    const control =
+        "rounded-lg border border-line bg-surface px-3 py-2 text-sm";
 
-    return (
-        <div className="min-h-screen bg-gray-100 p-8">
-            <h1 className="text-2xl font-bold text-gray-800 mb-6">
-                Admin Dashboard
-            </h1>
-
-            {/* Total count card */}
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6 w-48">
-                <p className="text-sm text-gray-500">Total Feedback</p>
-                <p className="text-3xl font-bold text-purple-600">
-                    {summary.totalFeedbacks}
+    const header = (
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <p className="mb-2 text-[11px] uppercase tracking-widest text-muted">
+                    Admin Dashboard · Analytics
+                </p>
+                <h1 className="text-2xl font-semibold text-ink">
+                    Feedback overview
+                </h1>
+                <p className="text-sm text-muted">
+                    Real-time summary of customer feedback
                 </p>
             </div>
-
-            {/* Category distribution */}
-            <div className="bg-white rounded-xl shadow-md p-6 mb-6">
-                <h2 className="text-lg font-semibold mb-4">
-                    Category Distribution
-                </h2>
-                <div className="space-y-2">
-                    {summary.distribution.map((d) => (
-                        <div
-                            key={d.category}
-                            className="flex items-center gap-3"
-                        >
-                            <span className="w-40 text-sm text-gray-700">
-                                {d.category}
-                            </span>
-                            <div className="flex-1 bg-gray-200 rounded h-4">
-                                <div
-                                    className="bg-purple-500 h-4 rounded"
-                                    style={{
-                                        width: `${(d.count / summary.totalFeedbacks) * 100}%`,
-                                    }}
-                                />
-                            </div>
-                            <span className="w-8 text-sm text-gray-600">
-                                {d.count}
-                            </span>
-                        </div>
-                    ))}
+            <div className="flex gap-2">
+                <input
+                    type="text"
+                    placeholder="Search feedback…"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    className={`${control} w-52`}
+                />
+                <div className="relative">
+                    <select
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        className={`${control} appearance-none pr-9`}
+                    >
+                        <option value="">All categories</option>
+                        {CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                                {CATEGORY_LABELS[c]}
+                            </option>
+                        ))}
+                    </select>
+                    <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
                 </div>
             </div>
+        </div>
+    );
 
-            {/* Recent submissions */}
-            <div className="bg-white rounded-xl shadow-md p-6">
-                <h2 className="text-lg font-semibold mb-4">
-                    Recent Submissions
+    if (status === "loading")
+        return (
+            <Shell>
+                {header}
+                <p className="text-muted">Loading…</p>
+            </Shell>
+        );
+    if (status === "error" || !summary)
+        return (
+            <Shell>
+                {header}
+                <p className="text-red-600">Failed to load dashboard.</p>
+            </Shell>
+        );
+
+    const stats = [
+        { label: "Total feedback", value: summary.totalFeedbacks },
+        { label: "This week", value: summary.thisWeek },
+        {
+            label: "Avg rating",
+            value: summary.avgRating ? summary.avgRating.toFixed(1) : "—",
+        },
+        { label: "Reviewed", value: summary.reviewed, highlight: true },
+    ];
+
+    return (
+        <Shell>
+            {header}
+
+            <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {stats.map((s) => (
+                    <div
+                        key={s.label}
+                        className={`rounded-xl border p-5 ${s.highlight ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}
+                    >
+                        <p
+                            className={`text-sm ${s.highlight ? "text-white/80" : "text-muted"}`}
+                        >
+                            {s.label}
+                        </p>
+                        <p className="mt-1 text-3xl font-bold">{s.value}</p>
+                    </div>
+                ))}
+            </div>
+
+            <Card className="mb-6">
+                <h2 className="mb-4 text-sm font-semibold text-ink">
+                    Category distribution
                 </h2>
                 <div className="space-y-3">
-                    {summary.recentFeedback.map((f) => (
-                        <div
-                            key={f.id}
-                            className="border-b border-gray-100 pb-2"
-                        >
-                            <div className="flex justify-between">
-                                <span className="text-xs font-medium text-purple-600">
-                                    {f.category}
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                    {new Date(f.createdAt).toLocaleString()}
-                                </span>
+                    {summary.distribution.map((d) => {
+                        const pct = summary.totalFeedbacks
+                            ? Math.round(
+                                  (d.count / summary.totalFeedbacks) * 100,
+                              )
+                            : 0;
+                        return (
+                            <div key={d.category}>
+                                <div className="mb-1 flex justify-between text-sm">
+                                    <span className="text-ink">
+                                        {CATEGORY_LABELS[d.category]}
+                                    </span>
+                                    <span className="text-muted">{pct}%</span>
+                                </div>
+                                <div className="h-2 rounded-full bg-line">
+                                    <div
+                                        className="h-2 rounded-full bg-brand"
+                                        style={{ width: `${pct}%` }}
+                                    />
+                                </div>
                             </div>
-                            <p className="text-sm text-gray-800">{f.comment}</p>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
+            </Card>
+
+            <div id="feedback">
+                <FeedbackPanel category={category} q={q} />
             </div>
+        </Shell>
+    );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex min-h-screen bg-canvas text-ink">
+            <Sidebar />
+            <main className="max-w-6xl flex-1 p-8">{children}</main>
         </div>
     );
 }
