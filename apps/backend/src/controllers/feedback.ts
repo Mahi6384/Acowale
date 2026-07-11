@@ -51,22 +51,35 @@ export async function getFeedback(req: Request, res: Response) {
 }
 
 export async function getAnalytics(req: Request, res: Response) {
-    const [totalFeedbacks, byCategory, recentFeedback] = await Promise.all([
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const [
+        totalFeedbacks,
+        byCategory,
+        recentFeedback,
+        thisWeek,
+        ratingAgg,
+        reviewed,
+    ] = await Promise.all([
         prisma.feedback.count(),
-        prisma.feedback.groupBy({
-            by: ["category"],
-            _count: { _all: true },
-        }),
-        prisma.feedback.findMany({
-            orderBy: { createdAt: "desc" },
-            take: 5,
-        }),
+        prisma.feedback.groupBy({ by: ["category"], _count: { _all: true } }),
+        prisma.feedback.findMany({ orderBy: { createdAt: "desc" }, take: 5 }),
+        prisma.feedback.count({ where: { createdAt: { gte: weekAgo } } }),
+        prisma.feedback.aggregate({ _avg: { rating: true } }),
+        prisma.feedback.count({ where: { status: "REVIEWED" } }),
     ]);
+
     const distribution = byCategory.map((row) => ({
         category: row.category,
         count: row._count._all,
     }));
-    return res
-        .status(200)
-        .json({ totalFeedbacks, byCategory, recentFeedback, distribution });
+
+    return res.status(200).json({
+        totalFeedbacks,
+        thisWeek,
+        avgRating: ratingAgg._avg.rating, // number | null
+        reviewed,
+        distribution,
+        recentFeedback,
+    });
 }
