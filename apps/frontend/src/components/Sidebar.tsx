@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { FiGrid, FiList, FiMessageSquare } from "react-icons/fi";
+import { FiGrid, FiMessageSquare } from "react-icons/fi";
 
 export default function Sidebar() {
     const { pathname } = useLocation();
