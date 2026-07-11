@@ -15,12 +15,12 @@ export async function createFeedback(req: Request, res: Response) {
         });
     }
 
-    // 2. INSERT the clean data — Prisma sets id, status(NEW), createdAt
+    //INSERT the clean data — Prisma sets id, status(NEW), createdAt
     const feedback = await prisma.feedback.create({
         data: parsed.data,
     });
 
-    // 3. RESPOND 201 Created with the new record
+    //RESPOND 201 Created with the new record
     return res.status(201).json(feedback);
 }
 
@@ -35,12 +35,12 @@ export async function getFeedback(req: Request, res: Response) {
     }
     const { category, q, page, limit } = parsedQuery.data;
 
-    // / 2. BUILD the filter — only add keys that were actually provided
+    //BUILD the filter — only add keys that were actually provided
     const where: Prisma.FeedbackWhereInput = {};
     if (category) where.category = category;
     if (q) where.comment = { contains: q, mode: "insensitive" };
 
-    // 3. FETCH the page and the total count — at the same time
+    // FETCH the page and the total count — at the same time
     const [data, total] = await Promise.all([
         prisma.feedback.findMany({
             where,
@@ -52,4 +52,25 @@ export async function getFeedback(req: Request, res: Response) {
     ]);
 
     return res.status(200).json({ data, total, page, limit });
+}
+
+export async function getAnalytics(req: Request, res: Response) {
+    const [totalFeedbacks, byCategory, recentFeedback] = await Promise.all([
+        prisma.feedback.count(),
+        prisma.feedback.groupBy({
+            by: ["category"],
+            _count: { _all: true },
+        }),
+        prisma.feedback.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 5,
+        }),
+    ]);
+    const distribution = byCategory.map((row) => ({
+        category: row.category,
+        count: row._count._all,
+    }));
+    return res
+        .status(200)
+        .json({ totalFeedbacks, byCategory, recentFeedback, distribution });
 }
