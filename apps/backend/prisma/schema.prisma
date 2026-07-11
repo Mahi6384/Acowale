@@ -4,10 +4,36 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  category  Category
+  comment   String
+  email     String?
+  rating    Int?
+  status    Status   @default(NEW)
+  createdAt DateTime @default(now())
+
+  @@index([category])
+  @@index([createdAt])
+}
+
+enum Category {
+  BUG
+  FEATURE_REQUEST
+  GENERAL
+  COMPLAINT
+  PRAISE
+}
+
+enum Status {
+  NEW
+  REVIEWED
 }
