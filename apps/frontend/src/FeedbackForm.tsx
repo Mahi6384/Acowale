@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FiCheck, FiChevronDown } from "react-icons/fi";
 import { CATEGORIES, CATEGORY_LABELS } from "./lib/types";
+import { apiPost } from "./lib/api";
 import Card from "./components/Card";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -30,17 +31,8 @@ export default function FeedbackForm() {
 
         setStatus("loading");
         try {
-            const res = await fetch(
-                `${import.meta.env.VITE_API_URL}/api/feedback`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(body),
-                },
-            );
-            if (!res.ok) throw new Error("Request failed");
-
-            const created = await res.json();
+            const created = await apiPost<{ id: string }>("/api/feedback", body);
+            
             setTicket(created.id);
             setStatus("success");
             setComment("");
